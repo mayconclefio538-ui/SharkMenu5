@@ -1,0 +1,522 @@
+---------------------------------------------------------
+-- CARREGAR UI
+---------------------------------------------------------
+local BlekLib = loadstring(game:HttpGet("https://raw.githubusercontent.com/laderite/bleklib/main/library.lua"))()
+
+local win = BlekLib:Create({
+    Name = "Shark v2",
+    StartupSound = {
+        Toggle = false,
+        SoundID = "rbxassetid://6958727243",
+        TimePosition = 1
+    }
+})
+
+---------------------------------------------------------
+-- ABAS DO MENU
+---------------------------------------------------------
+local combateTab      = win:Tab('Combate')
+local visualTab       = win:Tab('Visual')
+local telesportsTab   = win:Tab('Telesportes')
+local farmTab         = win:Tab('Farms')
+local veiculoTab      = win:Tab('Veículo')
+local autoRevTab      = win:Tab('Auto Revistar')
+local uiTab           = win:Tab('UI')
+
+---------------------------------------------------------
+-- UI - TIRAR INTERFACE
+---------------------------------------------------------
+uiTab:Button("Tirar Interface", function()
+    win:Exit()
+end)
+
+---------------------------------------------------------
+-- SERVIÇOS
+---------------------------------------------------------
+local Players = game:GetService("Players")
+local RunService = game:GetService("RunService")
+local LocalPlayer = Players.LocalPlayer
+
+---------------------------------------------------------
+-- ESP NOME
+---------------------------------------------------------
+local function enableESP()
+    for _, player in pairs(Players:GetPlayers()) do
+        if player ~= LocalPlayer and player.Character and player.Character:FindFirstChild("Head") then
+            
+            local old = player.Character.Head:FindFirstChild("NameBillboard")
+            if old then old:Destroy() end
+
+            local bill = Instance.new("BillboardGui")
+            bill.Name = "NameBillboard"
+            bill.Size = UDim2.new(0, 100, 0, 30)
+            bill.AlwaysOnTop = true
+            bill.Adornee = player.Character.Head
+            bill.Parent = player.Character.Head
+
+            local label = Instance.new("TextLabel")
+            label.Size = UDim2.new(1, 0, 1, 0)
+            label.BackgroundTransparency = 1
+            label.Text = player.Name
+            label.TextColor3 = Color3.fromRGB(255, 50, 50)
+            label.TextScaled = true
+            label.Parent = bill
+        end
+    end
+end
+
+local function disableESP()
+    for _, player in pairs(Players:GetPlayers()) do
+        if player.Character and player.Character:FindFirstChild("Head") then
+            local esp = player.Character.Head:FindFirstChild("NameBillboard")
+            if esp then esp:Destroy() end
+        end
+    end
+end
+
+---------------------------------------------------------
+-- ESP INVENTÁRIO
+---------------------------------------------------------
+local espInventarioAtivo = false
+
+local function criarESPInventario(player)
+    if not player.Character or not player.Character:FindFirstChild("Head") then return end
+
+    local head = player.Character.Head
+
+    local old = head:FindFirstChild("InventarioBillboard")
+    if old then old:Destroy() end
+
+    local bill = Instance.new("BillboardGui")
+    bill.Name = "InventarioBillboard"
+    bill.Size = UDim2.new(0, 150, 0, 50)
+    bill.StudsOffset = Vector3.new(0, 2, 0)
+    bill.AlwaysOnTop = true
+    bill.Adornee = head
+    bill.Parent = head
+
+    local label = Instance.new("TextLabel")
+    label.Size = UDim2.new(1, 0, 1, 0)
+    label.BackgroundTransparency = 1
+    label.TextColor3 = Color3.fromRGB(0, 255, 255)
+    label.TextScaled = true
+    label.Parent = bill
+
+    RunService.RenderStepped:Connect(function()
+        if espInventarioAtivo and player.Backpack then
+            local itens = {}
+            for _, item in pairs(player.Backpack:GetChildren()) do
+                table.insert(itens, item.Name)
+            end
+            label.Text = "📦 " .. table.concat(itens, ", ")
+        else
+            bill:Destroy()
+        end
+    end)
+end
+
+local function atualizarTodosInventario()
+    for _, player in pairs(Players:GetPlayers()) do
+        if player ~= LocalPlayer then
+            criarESPInventario(player)
+        end
+    end
+end
+
+---------------------------------------------------------
+-- ABA VISUAL
+---------------------------------------------------------
+visualTab:Toggle("ESP Nome", function(v)
+    if v then
+        enableESP()
+    else
+        disableESP()
+    end
+end)
+
+visualTab:Toggle("ESP Inventário", function(v)
+    espInventarioAtivo = v
+    atualizarTodosInventario()
+end)
+
+---------------------------------------------------------
+-- ABA COMBATE (COM SPEED)
+---------------------------------------------------------
+
+-- Variáveis do Speed
+local speedValue = 16
+local speedEnabled = false
+
+local function getHumanoid()
+    if LocalPlayer.Character then
+        return LocalPlayer.Character:FindFirstChildOfClass("Humanoid")
+    end
+    return nil
+end
+
+local function setSpeed(value)
+    local hum = getHumanoid()
+    if hum then
+        hum.WalkSpeed = value
+    end
+end
+
+-- Loop Speed permanente
+task.spawn(function()
+    while task.wait(0.05) do
+        if speedEnabled then
+            local hum = getHumanoid()
+            if hum and hum.WalkSpeed ~= speedValue then
+                hum.WalkSpeed = speedValue
+            end
+        end
+    end
+end)
+
+-- Respawn mantém speed
+LocalPlayer.CharacterAdded:Connect(function(char)
+    repeat task.wait() until char:FindFirstChildOfClass("Humanoid")
+    if speedEnabled then
+        setSpeed(speedValue)
+    end
+end)
+
+-- Toggle Speed
+combateTab:Toggle("Speed ⚡", function(v)
+    speedEnabled = v
+    if v then
+        setSpeed(speedValue)
+    else
+        setSpeed(16)
+    end
+end)
+
+-- Slider de velocidade
+combateTab:Slider("Ajustar Velocidade 🌪️", 16, 100, function(v)
+    speedValue = v
+end)
+
+---------------------------------------------------------
+-- ABA TELESPORTES
+---------------------------------------------------------
+telesportsTab:Button("Hospital", function()
+    LocalPlayer.Character.HumanoidRootPart.CFrame = CFrame.new(100, 5, 100)
+end)
+
+telesportsTab:Button("Delegacia", function()
+    LocalPlayer.Character.HumanoidRootPart.CFrame = CFrame.new(200, 5, 200)
+end)
+
+telesportsTab:Button("Banco", function()
+    LocalPlayer.Character.HumanoidRootPart.CFrame = CFrame.new(300, 5, 300)
+end)
+
+---------------------------------------------------------
+-- ABA FARMS
+---------------------------------------------------------
+farmTab:Toggle("Auto Farm", function(v)
+    autofarm = v
+end)
+
+farmTab:Button("Farm Peças", function()
+    print("Farm de peças ativado")
+end)
+
+farmTab:Button("Farm Gás", function()
+    print("Farm de gás ativado")
+end)
+
+---------------------------------------------------------
+-- ABA VEÍCULO
+---------------------------------------------------------
+veiculoTab:Toggle("Speed Carro", function(v)
+    carroSpeed = v
+end)
+
+veiculoTab:Slider("Velocidade", 16, 200, function(v)
+    carroVel = v
+end)
+
+veiculoTab:Button("Deletar Carro", function()
+    local lp = LocalPlayer
+    local car = lp.Character and lp.Character:FindFirstChild("Vehicle")
+    if car then car:Destroy() end
+end)
+
+---------------------------------------------------------
+-- ABA AUTO REVISTAR
+---------------------------------------------------------
+autoRevTab:Toggle("Auto Revistar Mortos", function(v)
+    autoRevistar = v
+end)
+
+autoRevTab:Toggle("Auto Puxar Itens", function(v)
+    autoPuxarItens = v
+end)
+
+autoRevTab:Label("Sistema de loot automático ativável")
+
+---------------------------------------------------------
+-- FIM DO SCRIPT ORGANIZADO
+---------------------------------------------------------
+---------------------------------------------------------
+-- CARREGAR UI
+---------------------------------------------------------
+local BlekLib = loadstring(game:HttpGet("https://raw.githubusercontent.com/laderite/bleklib/main/library.lua"))()
+
+local win = BlekLib:Create({
+    Name = "Shark v2",
+    StartupSound = {
+        Toggle = false,
+        SoundID = "rbxassetid://6958727243",
+        TimePosition = 1
+    }
+})
+
+---------------------------------------------------------
+-- ABAS DO MENU
+---------------------------------------------------------
+local combateTab      = win:Tab('Combate')
+local visualTab       = win:Tab('Visual')
+local telesportsTab   = win:Tab('Telesportes')
+local farmTab         = win:Tab('Farms')
+local veiculoTab      = win:Tab('Veículo')
+local autoRevTab      = win:Tab('Auto Revistar')
+local uiTab           = win:Tab('UI')
+
+---------------------------------------------------------
+-- UI - TIRAR INTERFACE
+---------------------------------------------------------
+uiTab:Button("Tirar Interface", function()
+    win:Exit()
+end)
+
+---------------------------------------------------------
+-- SERVIÇOS
+---------------------------------------------------------
+local Players = game:GetService("Players")
+local RunService = game:GetService("RunService")
+local LocalPlayer = Players.LocalPlayer
+
+---------------------------------------------------------
+-- ESP NOME
+---------------------------------------------------------
+local function enableESP()
+    for _, player in pairs(Players:GetPlayers()) do
+        if player ~= LocalPlayer and player.Character and player.Character:FindFirstChild("Head") then
+            
+            local old = player.Character.Head:FindFirstChild("NameBillboard")
+            if old then old:Destroy() end
+
+            local bill = Instance.new("BillboardGui")
+            bill.Name = "NameBillboard"
+            bill.Size = UDim2.new(0, 100, 0, 30)
+            bill.AlwaysOnTop = true
+            bill.Adornee = player.Character.Head
+            bill.Parent = player.Character.Head
+
+            local label = Instance.new("TextLabel")
+            label.Size = UDim2.new(1, 0, 1, 0)
+            label.BackgroundTransparency = 1
+            label.Text = player.Name
+            label.TextColor3 = Color3.fromRGB(255, 50, 50)
+            label.TextScaled = true
+            label.Parent = bill
+        end
+    end
+end
+
+local function disableESP()
+    for _, player in pairs(Players:GetPlayers()) do
+        if player.Character and player.Character:FindFirstChild("Head") then
+            local esp = player.Character.Head:FindFirstChild("NameBillboard")
+            if esp then esp:Destroy() end
+        end
+    end
+end
+
+---------------------------------------------------------
+-- ESP INVENTÁRIO
+---------------------------------------------------------
+local espInventarioAtivo = false
+
+local function criarESPInventario(player)
+    if not player.Character or not player.Character:FindFirstChild("Head") then return end
+
+    local head = player.Character.Head
+
+    local old = head:FindFirstChild("InventarioBillboard")
+    if old then old:Destroy() end
+
+    local bill = Instance.new("BillboardGui")
+    bill.Name = "InventarioBillboard"
+    bill.Size = UDim2.new(0, 150, 0, 50)
+    bill.StudsOffset = Vector3.new(0, 2, 0)
+    bill.AlwaysOnTop = true
+    bill.Adornee = head
+    bill.Parent = head
+
+    local label = Instance.new("TextLabel")
+    label.Size = UDim2.new(1, 0, 1, 0)
+    label.BackgroundTransparency = 1
+    label.TextColor3 = Color3.fromRGB(0, 255, 255)
+    label.TextScaled = true
+    label.Parent = bill
+
+    RunService.RenderStepped:Connect(function()
+        if espInventarioAtivo and player.Backpack then
+            local itens = {}
+            for _, item in pairs(player.Backpack:GetChildren()) do
+                table.insert(itens, item.Name)
+            end
+            label.Text = "📦 " .. table.concat(itens, ", ")
+        else
+            bill:Destroy()
+        end
+    end)
+end
+
+local function atualizarTodosInventario()
+    for _, player in pairs(Players:GetPlayers()) do
+        if player ~= LocalPlayer then
+            criarESPInventario(player)
+        end
+    end
+end
+
+---------------------------------------------------------
+-- ABA VISUAL
+---------------------------------------------------------
+visualTab:Toggle("ESP Nome", function(v)
+    if v then
+        enableESP()
+    else
+        disableESP()
+    end
+end)
+
+visualTab:Toggle("ESP Inventário", function(v)
+    espInventarioAtivo = v
+    atualizarTodosInventario()
+end)
+
+---------------------------------------------------------
+-- ABA COMBATE (COM SPEED)
+---------------------------------------------------------
+
+-- Variáveis do Speed
+local speedValue = 16
+local speedEnabled = false
+
+local function getHumanoid()
+    if LocalPlayer.Character then
+        return LocalPlayer.Character:FindFirstChildOfClass("Humanoid")
+    end
+    return nil
+end
+
+local function setSpeed(value)
+    local hum = getHumanoid()
+    if hum then
+        hum.WalkSpeed = value
+    end
+end
+
+-- Loop Speed permanente
+task.spawn(function()
+    while task.wait(0.05) do
+        if speedEnabled then
+            local hum = getHumanoid()
+            if hum and hum.WalkSpeed ~= speedValue then
+                hum.WalkSpeed = speedValue
+            end
+        end
+    end
+end)
+
+-- Respawn mantém speed
+LocalPlayer.CharacterAdded:Connect(function(char)
+    repeat task.wait() until char:FindFirstChildOfClass("Humanoid")
+    if speedEnabled then
+        setSpeed(speedValue)
+    end
+end)
+
+-- Toggle Speed
+combateTab:Toggle("Speed ⚡", function(v)
+    speedEnabled = v
+    if v then
+        setSpeed(speedValue)
+    else
+        setSpeed(16)
+    end
+end)
+
+-- Slider de velocidade
+combateTab:Slider("Ajustar Velocidade 🌪️", 16, 100, function(v)
+    speedValue = v
+end)
+
+---------------------------------------------------------
+-- ABA TELESPORTES
+---------------------------------------------------------
+telesportsTab:Button("Hospital", function()
+    LocalPlayer.Character.HumanoidRootPart.CFrame = CFrame.new(100, 5, 100)
+end)
+
+telesportsTab:Button("Delegacia", function()
+    LocalPlayer.Character.HumanoidRootPart.CFrame = CFrame.new(200, 5, 200)
+end)
+
+telesportsTab:Button("Banco", function()
+    LocalPlayer.Character.HumanoidRootPart.CFrame = CFrame.new(300, 5, 300)
+end)
+
+---------------------------------------------------------
+-- ABA FARMS
+---------------------------------------------------------
+farmTab:Toggle("Auto Farm", function(v)
+    autofarm = v
+end)
+
+farmTab:Button("Farm Peças", function()
+    print("Farm de peças ativado")
+end)
+
+farmTab:Button("Farm Gás", function()
+    print("Farm de gás ativado")
+end)
+
+---------------------------------------------------------
+-- ABA VEÍCULO
+---------------------------------------------------------
+veiculoTab:Toggle("Speed Carro", function(v)
+    carroSpeed = v
+end)
+
+veiculoTab:Slider("Velocidade", 16, 200, function(v)
+    carroVel = v
+end)
+
+veiculoTab:Button("Deletar Carro", function()
+    local lp = LocalPlayer
+    local car = lp.Character and lp.Character:FindFirstChild("Vehicle")
+    if car then car:Destroy() end
+end)
+
+---------------------------------------------------------
+-- ABA AUTO REVISTAR
+---------------------------------------------------------
+autoRevTab:Toggle("Auto Revistar Mortos", function(v)
+    autoRevistar = v
+end)
+
+autoRevTab:Toggle("Auto Puxar Itens", function(v)
+    autoPuxarItens = v
+end)
+
+autoRevTab:Label("Sistema de loot automático ativável")
+
+---------------------------------------------------------
+-- FIM DO SCRIPT ORGANIZADO
+---------------------------------------------------------
